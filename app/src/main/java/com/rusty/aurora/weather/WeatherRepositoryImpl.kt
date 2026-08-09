@@ -29,7 +29,7 @@ class WeatherRepositoryImpl(
 ) : WeatherRepository {
 
     private val networkStatusProvider = NetworkStatusProvider(context)
-    private val cache = WeatherCache(WeatherConfig.CACHE_DURATION_MILLIS)
+    private val cache = WeatherCache<WeatherSnapshot>(WeatherConfig.CACHE_DURATION_MILLIS)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     // Guards against a burst of /dashboard polls each kicking off their own
