@@ -29,6 +29,13 @@ data class WeatherSnapshot(
     // instead of a threshold-crossing time. Null means no hourly data
     // was available, not "0% chance".
     val precipitationProbability: Int? = null,
+    // Minutes from now until the first upcoming 15-minute interval (within
+    // the next couple hours) whose precipitation probability clears the
+    // threshold - a finer-grained, more time-sensitive sibling of
+    // rainExpectedAt above, computed from the minutely_15 block instead of
+    // hourly. Null means no rain expected in that near-term window, not
+    // "unknown".
+    val rainStartsInMinutes: Int? = null,
     // Rounded °F, mph, and % respectively - null only if Open-Meteo's
     // response omitted them, same defensive reasoning as sunrise/sunset.
     val feelsLike: Int? = null,

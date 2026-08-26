@@ -15,7 +15,12 @@ internal data class OpenMeteoResponse(
     // Defaults to empty rather than required, same reasoning as
     // DailyBlock's sunrise/sunset below - degrades to "no rain forecast
     // available" rather than failing the whole parse if it's ever missing.
-    val hourly: HourlyBlock = HourlyBlock()
+    val hourly: HourlyBlock = HourlyBlock(),
+    // 15-minute-resolution near-term precipitation forecast - finer-grained
+    // than `hourly`, used only for the "rain starting in N minutes" nowcast
+    // (see findRainStartingSoon in OpenMeteoResponseParser). Same
+    // defaults-to-empty degradation as hourly above.
+    @SerialName("minutely_15") val minutely15: Minutely15Block = Minutely15Block()
 ) {
     @Serializable
     data class CurrentBlock(
@@ -51,6 +56,14 @@ internal data class OpenMeteoResponse(
     @Serializable
     data class HourlyBlock(
         // ISO 8601 local datetimes, one per hour of forecast_days - same
+        // "already in the right timezone" note as DailyBlock's sunrise/sunset.
+        val time: List<String> = emptyList(),
+        @SerialName("precipitation_probability") val precipitationProbability: List<Int> = emptyList()
+    )
+
+    @Serializable
+    data class Minutely15Block(
+        // ISO 8601 local datetimes, one per 15-minute interval - same
         // "already in the right timezone" note as DailyBlock's sunrise/sunset.
         val time: List<String> = emptyList(),
         @SerialName("precipitation_probability") val precipitationProbability: List<Int> = emptyList()

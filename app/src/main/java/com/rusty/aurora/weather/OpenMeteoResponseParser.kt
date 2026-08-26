@@ -1,6 +1,8 @@
 package com.rusty.aurora.weather
 
 import kotlinx.serialization.json.Json
+import java.time.LocalDateTime
+import java.time.temporal.ChronoUnit
 import kotlin.math.roundToInt
 
 /**
@@ -17,6 +19,11 @@ internal object OpenMeteoResponseParser {
     // dry day, and a warning that fires half the time trains you to ignore it.
     private const val RAIN_PROBABILITY_THRESHOLD = 50
 
+    // How far ahead findRainStartingSoon() looks - beyond this, rainExpectedAt
+    // (today's hourly forecast) already covers it; this field is only meant
+    // for "grab an umbrella before you walk out the door right now."
+    private const val RAIN_STARTING_SOON_WINDOW_MINUTES = 120
+
     fun parse(rawJson: String): WeatherSnapshot {
         val response = json.decodeFromString(OpenMeteoResponse.serializer(), rawJson)
         return WeatherSnapshot(
@@ -29,6 +36,7 @@ internal object OpenMeteoResponseParser {
             sunset = response.daily.sunset.firstOrNull()?.let(::extractTimeOfDay),
             rainExpectedAt = findRainExpectedAt(response),
             precipitationProbability = findTodayMaxPrecipitationProbability(response),
+            rainStartsInMinutes = findRainStartingSoon(response),
             feelsLike = response.current.feelsLike?.roundToInt(),
             windSpeedMph = response.current.windSpeed?.roundToInt(),
             humidityPercent = response.current.humidity,
@@ -75,6 +83,30 @@ internal object OpenMeteoResponseParser {
             if (hour < isoNow) continue
             val probability = hourly.precipitationProbability.getOrNull(i) ?: continue
             if (probability >= RAIN_PROBABILITY_THRESHOLD) return extractTimeOfDay(hour)
+        }
+        return null
+    }
+
+    /** Minutes from now until the first upcoming 15-minute interval (within
+     *  [RAIN_STARTING_SOON_WINDOW_MINUTES]) whose precipitation probability
+     *  clears the threshold - null if none does. Unlike [findRainExpectedAt],
+     *  this parses actual datetimes (rather than comparing ISO strings) since
+     *  it needs a minute count, not just a chronological ordering; the
+     *  minutely_15 array is already sorted ascending, so once an entry falls
+     *  outside the window every later one does too. */
+    private fun findRainStartingSoon(response: OpenMeteoResponse): Int? {
+        val isoNow = response.current.time
+        if (isoNow.isEmpty()) return null
+        val now = runCatching { LocalDateTime.parse(isoNow) }.getOrNull() ?: return null
+
+        val minutely = response.minutely15
+        for (i in minutely.time.indices) {
+            val time = runCatching { LocalDateTime.parse(minutely.time[i]) }.getOrNull() ?: continue
+            if (time.isBefore(now)) continue
+            val minutesUntil = ChronoUnit.MINUTES.between(now, time)
+            if (minutesUntil > RAIN_STARTING_SOON_WINDOW_MINUTES) break
+            val probability = minutely.precipitationProbability.getOrNull(i) ?: continue
+            if (probability >= RAIN_PROBABILITY_THRESHOLD) return minutesUntil.toInt()
         }
         return null
     }

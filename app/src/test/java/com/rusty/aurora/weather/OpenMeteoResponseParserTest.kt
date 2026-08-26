@@ -210,6 +210,70 @@ class OpenMeteoResponseParserTest {
     }
 
     @Test
+    fun `rainStartsInMinutes is null when the response has no minutely_15 block`() {
+        val json = """
+            {
+              "timezone": "America/New_York",
+              "current": { "time": "2026-07-29T12:00", "temperature_2m": 74.3, "weather_code": 0 },
+              "daily": { "temperature_2m_max": [86.1], "temperature_2m_min": [68.4] }
+            }
+        """.trimIndent()
+
+        assertEquals(null, OpenMeteoResponseParser.parse(json).rainStartsInMinutes)
+    }
+
+    @Test
+    fun `rainStartsInMinutes finds the first upcoming interval clearing the probability threshold`() {
+        val json = """
+            {
+              "timezone": "America/New_York",
+              "current": { "time": "2026-07-29T12:00", "temperature_2m": 74.3, "weather_code": 0 },
+              "daily": { "temperature_2m_max": [86.1], "temperature_2m_min": [68.4] },
+              "minutely_15": {
+                "time": ["2026-07-29T11:45", "2026-07-29T12:00", "2026-07-29T12:15", "2026-07-29T12:30"],
+                "precipitation_probability": [90, 20, 30, 60]
+              }
+            }
+        """.trimIndent()
+
+        assertEquals(30, OpenMeteoResponseParser.parse(json).rainStartsInMinutes)
+    }
+
+    @Test
+    fun `rainStartsInMinutes ignores intervals before now even if they cleared the threshold`() {
+        val json = """
+            {
+              "timezone": "America/New_York",
+              "current": { "time": "2026-07-29T12:00", "temperature_2m": 74.3, "weather_code": 0 },
+              "daily": { "temperature_2m_max": [86.1], "temperature_2m_min": [68.4] },
+              "minutely_15": {
+                "time": ["2026-07-29T11:45", "2026-07-29T12:00"],
+                "precipitation_probability": [90, 10]
+              }
+            }
+        """.trimIndent()
+
+        assertEquals(null, OpenMeteoResponseParser.parse(json).rainStartsInMinutes)
+    }
+
+    @Test
+    fun `rainStartsInMinutes ignores intervals beyond the near-term window even if they clear the threshold`() {
+        val json = """
+            {
+              "timezone": "America/New_York",
+              "current": { "time": "2026-07-29T12:00", "temperature_2m": 74.3, "weather_code": 0 },
+              "daily": { "temperature_2m_max": [86.1], "temperature_2m_min": [68.4] },
+              "minutely_15": {
+                "time": ["2026-07-29T12:00", "2026-07-29T15:00"],
+                "precipitation_probability": [10, 90]
+              }
+            }
+        """.trimIndent()
+
+        assertEquals(null, OpenMeteoResponseParser.parse(json).rainStartsInMinutes)
+    }
+
+    @Test
     fun `dailyForecast is empty when the response has no daily time or weather_code`() {
         val json = """
             {
