@@ -20,7 +20,8 @@ internal object AlarmMapper {
             // getNextAlarmClock() only ever reports alarms that are actively
             // armed - there's no "next alarm, but disabled" surfaced through
             // this API - so enabled is always true for a non-null result.
-            enabled = true
+            enabled = true,
+            triggerAtMillis = triggerTimeMillis
         )
     }
 }

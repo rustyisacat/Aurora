@@ -33,6 +33,6 @@ class AlarmMapperTest {
 
         val result = AlarmMapper.toNextAlarm(sevenAm)
 
-        assertEquals(NextAlarm(time = "07:00", enabled = true), result)
+        assertEquals(NextAlarm(time = "07:00", enabled = true, triggerAtMillis = sevenAm), result)
     }
 }

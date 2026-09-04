@@ -347,7 +347,7 @@ class AuroraHttpServerTest {
     fun `dashboard endpoint includes battery, grouped notifications, alarm, calendar, weather, and sound machine`() {
         val baseUrl = startServer(
             calendarEvents = listOf(CalendarEvent(title = "School", start = "08:00", end = "15:00", allDay = false)),
-            nextAlarm = NextAlarm(time = "07:00", enabled = true),
+            nextAlarm = NextAlarm(time = "07:00", enabled = true, triggerAtMillis = 25_200_000L),
             weather = WeatherSnapshot(
                 temperature = 74, condition = "Clear", high = 86, low = 68,
                 timezone = "America/New_York", sunrise = "06:15", sunset = "20:42"
@@ -371,7 +371,7 @@ class AuroraHttpServerTest {
             """{"battery":77,"charging":true,"notifications":3,""" +
                 """"notificationGroups":[{"app":"Discord","packageName":"com.discord","count":3,""" +
                 """"latestTitle":"Alice","latestText":"hey"}],""" +
-                """"nextAlarm":{"time":"07:00","enabled":true},""" +
+                """"nextAlarm":{"time":"07:00","enabled":true,"triggerAtMillis":25200000},""" +
                 """"calendar":[{"title":"School","start":"08:00","end":"15:00","allDay":false}],""" +
                 """"calendarShowsTomorrow":false,"weekCalendar":[],""" +
                 """"weather":{"temperature":74,"condition":"Clear","high":86,"low":68,"timezone":"America/New_York","sunrise":"06:15","sunset":"20:42","rainExpectedAt":null,"precipitationProbability":null,"rainStartsInMinutes":null,"feelsLike":null,"windSpeedMph":null,"humidityPercent":null,"uvIndex":null,"dailyForecast":[],"airQualityIndex":null,"radarStation":null},""" +
